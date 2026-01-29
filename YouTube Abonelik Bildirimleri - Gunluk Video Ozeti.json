@@ -1,0 +1,681 @@
+{
+  "name": "YouTube Abonelik Bildirimleri - Gunluk Video Ozeti",
+  "nodes": [
+    {
+      "parameters": {
+        "resource": "video",
+        "operation": "get",
+        "videoId": "={{ $json.id.replace(\"yt:video:\", \"\") }}",
+        "part": [
+          "contentDetails",
+          "snippet",
+          "id"
+        ],
+        "options": {}
+      },
+      "id": "a5292068-5ace-4372-9869-46100ae81b8f",
+      "name": "Video Detaylarini Al",
+      "type": "n8n-nodes-base.youTube",
+      "position": [
+        2272,
+        528
+      ],
+      "typeVersion": 1,
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "hoSiqTcQhGTdQ6mO",
+          "name": "YouTube account"
+        }
+      },
+      "notes": "YouTube API ile video suresi ve thumbnail bilgilerini alir."
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 0 8,18 * * *"
+            }
+          ]
+        }
+      },
+      "id": "b9eb34aa-90c4-492a-a33e-37a32812fa32",
+      "name": "Zamanlayici",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "position": [
+        432,
+        432
+      ],
+      "typeVersion": 1.2
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 1,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "or",
+          "conditions": [
+            {
+              "id": "5342ecc0-d764-4bef-8161-d1f571fcb931",
+              "operator": {
+                "type": "string",
+                "operation": "notExists",
+                "singleValue": true
+              },
+              "leftValue": "={{ $json.contentDetails.duration }}",
+              "rightValue": "\"duration\""
+            },
+            {
+              "id": "b82e3373-a28b-49bd-afa0-4f48cafe2bfe",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              },
+              "leftValue": "={{ Duration.fromISO($json.contentDetails.duration).as('seconds') }}",
+              "rightValue": 200
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8f0dbe74-53e5-4b14-86f6-eb0f502c8471",
+      "name": "Kisa Video Filtresi (Sure)",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        2448,
+        528
+      ],
+      "notesInFlow": false,
+      "typeVersion": 2,
+      "notes": "200 saniyeden kisa videolari filtreler. Canli yayin arsivlerinde sure olmayabilir."
+    },
+    {
+      "parameters": {
+        "content": "## Zamanlama Ayarlari\n\nVarsayilan: Her gun **08:00** ve **18:00**\n\nCron ifadesini degistirerek farkli saatlerde calismasini saglayabilirsiniz.\n\n**Ornek:**\n- `0 0 9 * * *` = Sadece 09:00\n- `0 0 8,12,18 * * *` = 08:00, 12:00, 18:00",
+        "height": 460,
+        "width": 624,
+        "color": 7
+      },
+      "id": "14d54ed0-f5c0-4992-af56-0af2d8973963",
+      "name": "Sticky Note",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        -96,
+        240
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## YouTube Aboneliklerini Cek\n\nYouTube Data v3 API kullanarak tum aboneliklerinizi alir.\n\n**Kota Kullanimi:**\n- Her 50 abonelik = 1 kota\n- Gunluk limit: 10.000 kota\n- Bu workflow: ~2-4 kota/calisma\n\n**Not:** YouTube OAuth2 kimlik bilgilerinizi ayarlamayi unutmayin!",
+        "height": 1020,
+        "width": 880,
+        "color": 5
+      },
+      "id": "c4acbb10-1f57-4934-a324-f26d0532767c",
+      "name": "Sticky Note1",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        608,
+        16
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## RSS ile Video Listesi\n\nHer kanalin son 15 videosunu RSS feed ile alir.\n\n**Neden RSS?**\nYouTube API ile arama yapmak cok fazla kota harcar. RSS ucretsiz ve limitsiz!",
+        "height": 280,
+        "width": 440,
+        "color": 4
+      },
+      "id": "4ae2d2f3-53b5-4431-90d8-06e41a6950e2",
+      "name": "Sticky Note2",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1744,
+        160
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## Video Detaylari\n\nYouTube API'den ek bilgiler alir:\n- Thumbnail (kucuk resim)\n- Video suresi\n- Kanal bilgisi\n\nBu bilgiler shorts filtreleme ve email icin gerekli.",
+        "height": 280,
+        "width": 400,
+        "color": 3
+      },
+      "id": "48894d79-7e59-49fc-beb5-445fb5ca2ff6",
+      "name": "Sticky Note3",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2288,
+        -80
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## Email Ayarlari\n\nSMTP kimlik bilgilerinizi ve alici adresini buradan ayarlayin.\n\nEmail icindeki thumbnail'e tiklayarak videoya gidebilirsiniz.",
+        "height": 280,
+        "width": 300,
+        "color": 6
+      },
+      "id": "e3da3f97-138c-481e-a763-9a3c9e402928",
+      "name": "Sticky Note4",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        2896,
+        192
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "url": "=https://www.youtube.com/feeds/videos.xml?channel_id={{ $json.snippet.resourceId.channelId }}",
+        "options": {}
+      },
+      "id": "0d092c3d-b2e1-4468-a044-c6cf0f37672b",
+      "name": "RSS ile Videolari Al",
+      "type": "n8n-nodes-base.rssFeedRead",
+      "position": [
+        1808,
+        528
+      ],
+      "typeVersion": 1.1,
+      "notes": "Her kanalin RSS feedinden son 15 videoyu ceker. API kotasi harcamaz!"
+    },
+    {
+      "parameters": {
+        "url": "https://www.googleapis.com/youtube/v3/subscriptions",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "youTubeOAuth2Api",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "mine",
+              "value": "true"
+            },
+            {
+              "name": "part",
+              "value": "snippet,contentDetails"
+            },
+            {
+              "name": "maxResults",
+              "value": "50"
+            }
+          ]
+        },
+        "options": {
+          "pagination": {
+            "pagination": {
+              "parameters": {
+                "parameters": [
+                  {
+                    "name": "pageToken",
+                    "value": "={{ $response.body.nextPageToken }}"
+                  }
+                ]
+              },
+              "paginationCompleteWhen": "other",
+              "completeExpression": "={{ !('nextPageToken' in $response.body) }}"
+            }
+          }
+        }
+      },
+      "id": "34823384-d8a5-415a-87ff-203d65aa9a75",
+      "name": "Abonelikleri Al",
+      "type": "n8n-nodes-base.httpRequest",
+      "position": [
+        672,
+        432
+      ],
+      "notesInFlow": true,
+      "typeVersion": 4.2,
+      "credentials": {
+        "youTubeOAuth2Api": {
+          "id": "hoSiqTcQhGTdQ6mO",
+          "name": "YouTube account"
+        }
+      },
+      "notes": "YouTube Data v3 API ile abonelikleri ceker. Sayfalama destekler."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "5972ff90-aa5a-470c-aa96-87138eb60565",
+              "operator": {
+                "type": "string",
+                "operation": "exists"
+              },
+              "leftValue": "={{ $json.error }}",
+              "rightValue": "error"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "534e38f3-ac40-4194-8821-5926ee581605",
+      "name": "Hata Kontrolu",
+      "type": "n8n-nodes-base.if",
+      "position": [
+        880,
+        432
+      ],
+      "typeVersion": 2.2
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "4734ee8c-1655-47be-bd45-a9527aee2833",
+              "operator": {
+                "type": "number",
+                "operation": "gt"
+              },
+              "leftValue": "={{ $json.contentDetails.newItemCount }}",
+              "rightValue": 0
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "2d872c0f-30b9-4ffc-aba0-6644bf05d7bb",
+      "name": "Aktif Kanallari Filtrele",
+      "type": "n8n-nodes-base.filter",
+      "position": [
+        1312,
+        528
+      ],
+      "typeVersion": 2.2,
+      "notes": "Yeni video yuklenmis kanallari tutar, diger kanallari atlar."
+    },
+    {
+      "parameters": {
+        "fromEmail": "YouTube <hi@serafettin.dev>",
+        "toEmail": "sarisenser@gmail.com",
+        "subject": "={{ $json.data.length }} Yeni YouTube Videosu",
+        "html": "=<h1 style=\"text-align: center; margin-bottom: 30px;\">Yeni YouTube Videolari</h1>{{ $json.data.map(video => '<div style=\"margin-bottom: 30px; border-bottom: 1px solid #eee; padding-bottom: 20px;\"><h2 style=\"text-align: center; margin: 0 0 5px 0;\">' + video.snippet.channelTitle + '</h2><h3 style=\"text-align: center; margin: 0 0 10px 0; color: #555; font-weight: normal;\">' + video.snippet.title + '</h3><a href=\"https://www.youtube.com/watch?v=' + video.id + '\"><img src=\"' + video.snippet.thumbnails[Object.keys(video.snippet.thumbnails)[Object.keys(video.snippet.thumbnails).length - 1]].url + '\" alt=\"Watch on YouTube\" style=\"width:100%; height:auto; max-width:640px; display:block; margin: 10px auto;\"></a></div>').join('') }}",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "72341b1f-a391-4210-b3ca-4e74ae1f2e1b",
+      "name": "Ozet Email Gonder",
+      "type": "n8n-nodes-base.emailSend",
+      "position": [
+        3008,
+        528
+      ],
+      "webhookId": "44bf0e95-98e5-4b5b-a7c5-c802379ab3b0",
+      "notesInFlow": false,
+      "typeVersion": 2.1,
+      "credentials": {
+        "smtp": {
+          "id": "J7OXNAR7DIZ0m8Oc",
+          "name": "SMTP account 2"
+        }
+      },
+      "notes": "Tum yeni videolari tek bir email olarak gonderir. Thumbnail'e tiklayarak videoya gidin."
+    },
+    {
+      "parameters": {
+        "errorMessage": "=Status code: {{ $json.error.code }}\nMessage: {{ $json.error.message }}"
+      },
+      "id": "b82cfbd5-71e3-418f-9b6d-6d0ec007733a",
+      "name": "Hata Durumunda Durdur",
+      "type": "n8n-nodes-base.stopAndError",
+      "position": [
+        1088,
+        320
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "fieldToSplitOut": "items",
+        "options": {}
+      },
+      "id": "e89eca92-896f-46b5-8a4b-149d51682faa",
+      "name": "Abonelikleri Ayir",
+      "type": "n8n-nodes-base.splitOut",
+      "position": [
+        1088,
+        528
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "content": "## Kanal Filtreleme\n\nBelirli kanallari haric tutmak icin kanal ID'lerini ekleyin.\n\n**Kanal ID Nasil Bulunur:**\n1. Kanala git\n2. Hakkinda > Kanal paylas\n3. Kanal ID'sini kopyala",
+        "height": 492,
+        "width": 198
+      },
+      "id": "0e00fda6-1489-4c1a-8205-22e620a554c5",
+      "name": "Sticky Note5",
+      "type": "n8n-nodes-base.stickyNote",
+      "position": [
+        1520,
+        -32
+      ],
+      "typeVersion": 1
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": true,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "b27b14a9-c86c-4ebd-8a0f-4e7db722796e",
+              "operator": {
+                "type": "array",
+                "operation": "notContains",
+                "rightType": "any"
+              },
+              "leftValue": "={{[\n  \"exampleChannelId1\",\n  \"exampleChannelId2\"\n]}}",
+              "rightValue": "={{ $json.snippet.resourceId.channelId }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "bcc2e57c-23b2-42b7-81ab-cdd88b70b8a3",
+      "name": "Kanal Listesi Filtrele",
+      "type": "n8n-nodes-base.filter",
+      "position": [
+        1568,
+        528
+      ],
+      "notesInFlow": true,
+      "typeVersion": 2.2,
+      "notes": "Istemediginiz kanallarin ID'lerini buraya ekleyin."
+    },
+    {
+      "parameters": {
+        "aggregate": "aggregateAllItemData",
+        "options": {}
+      },
+      "id": "aggregate-all-videos",
+      "name": "Videolari Topla",
+      "type": "n8n-nodes-base.aggregate",
+      "typeVersion": 1,
+      "position": [
+        2800,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "version": 2,
+            "leftValue": "",
+            "caseSensitive": false,
+            "typeValidation": "strict"
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "shorts-title-check",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              },
+              "leftValue": "={{ $json.snippet.title }}",
+              "rightValue": "#shorts"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "filter-shorts-title",
+      "name": "Kisa Video Filtresi (Baslik)",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        2624,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\n\nlet cutoffISO;\nif (staticData.lastRunTime) {\n  cutoffISO = staticData.lastRunTime;\n} else {\n  // Ilk calisma: bugun 00:00 Turkiye saati\n  cutoffISO = DateTime.now().setZone('Europe/Istanbul').startOf('day').toISO();\n}\n\nconst cutoff = DateTime.fromISO(cutoffISO);\n\nreturn $input.all().filter(item => {\n  const pubDate = DateTime.fromISO(item.json.pubDate);\n  return pubDate > cutoff;\n});"
+      },
+      "id": "filter-since-last-run",
+      "name": "Son Calismadan Sonrakiler",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2016,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const staticData = $getWorkflowStaticData('global');\nstaticData.lastRunTime = DateTime.now().setZone('Europe/Istanbul').toISO();\nreturn $input.all();"
+      },
+      "id": "save-last-run-time",
+      "name": "Calisma Zamanini Kaydet",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3200,
+        528
+      ]
+    },
+    {
+      "parameters": {
+        "content": "# YouTube Abonelik Bildirimleri\n\nYouTube aboneliklerinizdeki yeni videolari otomatik olarak takip edin ve gunluk ozet email alin!\n\n## Ozellikler\n- Sabah ve aksam otomatik calisir (08:00 & 18:00)\n- Shorts videolari otomatik filtreler\n- Tekrar eden bildirim yok - sadece yeni videolar\n- Tum videolar tek bir email'de\n- Thumbnail'e tiklayarak direkt videoya gidin\n\n## Kurulum\n1. YouTube OAuth2 kimlik bilgilerini ayarlayin\n2. SMTP (email) ayarlarini yapin\n3. Alici email adresini degistirin\n4. Workflow'u aktif edin!\n\n---\n**Yapimci:** Serafettin Sarisen\n**X/Twitter:** https://x.com/ssarisen\n**Tarih:** Ocak 2026\n\nSorulariniz icin DM atabilirsiniz!",
+        "height": 620,
+        "width": 480,
+        "color": 2
+      },
+      "id": "intro-note",
+      "name": "Tanitim",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        -48,
+        -512
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Hata Kontrolu": {
+      "main": [
+        [
+          {
+            "node": "Hata Durumunda Durdur",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Abonelikleri Ayir",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Zamanlayici": {
+      "main": [
+        [
+          {
+            "node": "Abonelikleri Al",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Video Detaylarini Al": {
+      "main": [
+        [
+          {
+            "node": "Kisa Video Filtresi (Sure)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kanal Listesi Filtrele": {
+      "main": [
+        [
+          {
+            "node": "RSS ile Videolari Al",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Abonelikleri Al": {
+      "main": [
+        [
+          {
+            "node": "Hata Kontrolu",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aktif Kanallari Filtrele": {
+      "main": [
+        [
+          {
+            "node": "Kanal Listesi Filtrele",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Abonelikleri Ayir": {
+      "main": [
+        [
+          {
+            "node": "Aktif Kanallari Filtrele",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Videolari Topla": {
+      "main": [
+        [
+          {
+            "node": "Ozet Email Gonder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kisa Video Filtresi (Sure)": {
+      "main": [
+        [
+          {
+            "node": "Kisa Video Filtresi (Baslik)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Kisa Video Filtresi (Baslik)": {
+      "main": [
+        [
+          {
+            "node": "Videolari Topla",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RSS ile Videolari Al": {
+      "main": [
+        [
+          {
+            "node": "Son Calismadan Sonrakiler",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Son Calismadan Sonrakiler": {
+      "main": [
+        [
+          {
+            "node": "Video Detaylarini Al",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ozet Email Gonder": {
+      "main": [
+        [
+          {
+            "node": "Calisma Zamanini Kaydet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false,
+    "callerPolicy": "workflowsFromSameOwner",
+    "saveManualExecutions": true,
+    "saveDataSuccessExecution": "all",
+    "saveExecutionProgress": true
+  },
+  "versionId": "e04c1363-a12b-4075-a8ea-2c7f0082c6a6",
+  "meta": {
+    "templateId": "3216",
+    "templateCredsSetupCompleted": true,
+    "instanceId": "374ae5059e0bd265c1d7a786a6c8724d9cdbea38c6b8e70b1e19319e928113ca"
+  },
+  "id": "1gsjdRh3m6282AZm",
+  "tags": []
+}
